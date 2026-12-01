@@ -29,6 +29,8 @@ def _brightness_bins(noisy, n_bins=8):
     ll, (_, _, hh) = pywt.dwt2(noisy, "db1")
     mean = ll / 2
     valid = (mean > 0.08) & (mean < 0.92)  # avoid clipped extremes
+    if valid.sum() < 3 * 100:  # almost all black / white: not enough pixels for 3 bins
+        return np.empty((0, 2))
     edges = np.quantile(mean[valid], np.linspace(0, 1, n_bins + 1))
     bins = []
     for lo, hi in zip(edges[:-1], edges[1:]):

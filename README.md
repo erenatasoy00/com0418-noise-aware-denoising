@@ -4,6 +4,16 @@ COM0418 Image Processing term project (2026–2027 Fall). Classical filters and 
 are compared on Gaussian, salt-and-pepper and speckle noise, and a noise-type
 classifier selects the best method automatically.
 
+## Dashboard
+
+Upload a noisy photo: the noise type is detected, the best method for that type is applied
+and the cleaned photo can be downloaded. A second tab adds known noise to a clean photo and
+shows PSNR / SSIM and a comparison of all 11 methods.
+
+- **Colab:** run steps 1–4 of the notebook, then step 12 (*Dashboard*). It opens in the notebook
+  and prints a public `*.gradio.live` link that works from any browser while the runtime is on.
+- **Laptop:** `python -m src.app` and open http://127.0.0.1:7860.
+
 ## Run on Google Colab (recommended)
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erenatasoy00/com0418-noise-aware-denoising/blob/main/notebooks/colab_run.ipynb)
@@ -42,8 +52,12 @@ DnCNN uses the GPU when available; set `DENOISE_DEVICE=cpu` to measure CPU runti
 | 3. figures | `python -m src.plots --dataset set12` | `results/figures/set12_*.png` |
 | 4. DnCNN sanity check | `python -m src.dncnn` | `results/dncnn_sanity_check.md` |
 | 5. noise classifier (SO4) | `python -m src.noise_analysis` | `results/noise_classifier.md` |
+| 6. hybrid pipeline: detection + best method (SO4) | `python -m src.hybrid` | `results/hybrid_eval.md`, `results/hybrid_eval_raw.csv` |
+| 7. dashboard (SO5) | `python -m src.app` (`--share` on Colab) | web app |
 
 Use `--dataset bsd68` for the test set. `--skip bm3d` makes the benchmark much faster.
+Step 6 needs Kodak24 (`python -m src.download --sets kodak24`); `python -m src.hybrid --fit` prints the
+validation numbers behind its thresholds (needs BSD400).
 
 ## Code layout
 
@@ -57,6 +71,8 @@ Use `--dataset bsd68` for the test set. `--skip bm3d` makes the benchmark much f
 | `src/metrics.py` | PSNR, SSIM, runtime |
 | `src/benchmark.py` | runs every method on every noisy image, writes CSV + Markdown tables |
 | `src/noise_analysis.py` | noise-type classifier (impulse purity + brightness slope) and noise-level estimator |
+| `src/hybrid.py` | hybrid pipeline for real uploads: 8-bit / JPEG / colour input, "no visible noise" check, method choice, evaluation |
+| `src/app.py` | Gradio dashboard |
 | `src/plots.py` | figures for the report and slides |
 
 ## Current results
@@ -69,6 +85,20 @@ Synthetic noise, noise level estimated blindly; mean PSNR over all 9 noise condi
 | Oracle hybrid: adaptive median / DnCNN / NLM | **29.35 dB (+3.48)** | **28.42 dB (+2.91)** |
 | Oracle hybrid with speckle → blind DnCNN | 29.91 dB (+4.04) | 29.11 dB (+3.60) |
 
+**Real hybrid pipeline** (automatic detection, the dashboard's code; 8-bit inputs; `results/hybrid_eval.md`):
+
+| | BSD68 (grey) | Kodak24 (colour) |
+|---|---|---|
+| Best single fixed method (adaptive median) | 25.53 dB | 25.35 dB |
+| Hybrid, automatic detection | **29.11 dB (+3.57)** | **29.59 dB (+4.24)** |
+| Loss against the oracle (target ≤ 0.3 dB) | 0.00 dB | 0.00 dB |
+| Noise-type detection, 9 levels / unseen levels | 99.8% / 100% | 100% / 100% |
+| Clean image recognised as "no visible noise" | 92.6% | 95.8% |
+
+- Methods: salt & pepper → adaptive median, Gaussian → σ-specific DnCNN, speckle → blind DnCNN
+  (best on Set12; blind DnCNN replaces NLM because it is 1.7 dB better on Set12 speckle).
+- Known limits: heavy JPEG (quality 75) hides weak speckle; on **colour JPEG** salt & pepper is not
+  recognised (chroma subsampling smears the coloured impulses). Grey JPEG works.
 - DnCNN reproduces the published BSD68 results within 0.01 dB (`results/dncnn_sanity_check.md`).
 - Noise-type classifier: 99.8% accuracy on BSD68, 100% on unseen levels (`results/noise_classifier.md`).
 - Full tables: `results/set12_summary.md`, `results/bsd68_summary.md`; figures: `results/figures/`.

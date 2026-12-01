@@ -10,7 +10,8 @@ def psnr(clean, out):
 
 
 def ssim(clean, out):
-    return structural_similarity(clean, np.clip(out, 0, 1), data_range=1.0)
+    channel_axis = -1 if clean.ndim == 3 else None  # colour images: SSIM per channel, then averaged
+    return structural_similarity(clean, np.clip(out, 0, 1), data_range=1.0, channel_axis=channel_axis)
 
 
 def timed(fn, *args, **kwargs):
