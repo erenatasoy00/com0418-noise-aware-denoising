@@ -5,8 +5,10 @@ Set12 + every 4th BSD400 image; BSD68 and Kodak24 are kept for testing):
   1. salt & pepper: among pixels that differ strongly (> 0.3) from their 3x3 median, more than
      54.4% are (almost) black or white, and these impulses cover more than 1.5% of the image.
      "Almost" (within 0.12) keeps impulses that JPEG compression has smeared.
-  2. no visible noise: the noise std in the flattest 10% of 8x8 blocks is below 4 (0-255 scale).
-  3. speckle if the noise grows with brightness (slope > 0.327), otherwise Gaussian.
+  2. periodic (sinusoidal): an isolated Fourier peak (prominence > 2.5) whose sinusoid is visible
+     (amplitude > 14.5 grey levels); see src/periodic.py.
+  3. no visible noise: the noise std in the flattest 10% of 8x8 blocks is below 4 (0-255 scale).
+  4. speckle if the noise grows with brightness (slope > 0.327), otherwise Gaussian.
 Colour images: every feature is measured per channel and the median of the 3 channels is used;
 every method also runs per channel.
 
@@ -14,6 +16,7 @@ Method per noise type = the best one on Set12 (results/set12_summary.md):
   salt & pepper -> adaptive median (plain median if JPEG has smeared the impulses)
   Gaussian      -> DnCNN, sigma-specific model nearest to the estimated sigma
   speckle       -> blind DnCNN
+  periodic      -> notch-reject filter in the frequency domain
 
 Usage:
     python -m src.hybrid           # evaluate on BSD68 (grey) and Kodak24 (colour) -> results/hybrid_eval.md
@@ -34,8 +37,9 @@ from src.filters import METHODS
 from src.metrics import psnr, ssim
 from src.noise import add_noise, conditions, list_images, load_image, make_seed
 from src.noise_analysis import UNSEEN_LEVELS, _brightness_bins, extract_features
+from src.periodic import AMP_MIN, PEAK_MIN, notch_filter, peak_feature
 
-ALL_METHODS = METHODS | DEEP_METHODS
+ALL_METHODS = METHODS | DEEP_METHODS | {"notch": notch_filter}
 
 SP_PURITY = 0.544       # Set12 midpoint, same rule as src/noise_analysis.py
 SP_TOLERANCE = 0.12     # "almost" black / white
@@ -44,7 +48,7 @@ NOISE_FLOOR = 4.0       # 0-255 scale; a quieter image counts as clean
 SPECKLE_SLOPE = 0.327   # Set12 midpoint, same rule as src/noise_analysis.py
 SP_DENSITY_GAIN = 1.30  # impulse share -> noise density (salt on a white pixel is invisible)
 
-BEST_METHOD = {"sp": "adaptive_median", "gaussian": "dncnn_sigma", "speckle": "dncnn_blind"}
+BEST_METHOD = {"sp": "adaptive_median", "gaussian": "dncnn_sigma", "speckle": "dncnn_blind", "periodic": "notch"}
 FAST_METHODS = {"mean", "gaussian", "median", "adaptive_median"}
 # Bigger images are shrunk before the slow methods (DnCNN on a laptop CPU: ~5 s per megapixel).
 MAX_PIXELS = 4_000_000 if DEVICE.type == "cuda" else 1_000_000
@@ -101,21 +105,29 @@ def features(img):
     if min(img.shape[:2]) < 32:
         raise ValueError("Image is too small (at least 32 x 32 pixels).")
     per_channel = [_channel_features(c) for c in _channels(img)]
-    return {k: float(np.median([f[k] for f in per_channel])) for k in per_channel[0]}
+    f = {k: float(np.median([f[k] for f in per_channel])) for k in per_channel[0]}
+    gray = img.mean(axis=2) if img.ndim == 3 else img  # periodic interference is the same in every channel
+    f["periodic"], f["period"], f["stripe_amp"] = peak_feature(gray)
+    return f
 
 
 def classify(f):
     if f["purity"] > SP_PURITY and f["impulses"] > SP_MIN_SHARE:
         return "sp"
+    if f["periodic"] > PEAK_MIN and f["stripe_amp"] > AMP_MIN:
+        return "periodic"
     if f["floor"] < NOISE_FLOOR:
         return "none"
     return "speckle" if f["slope"] > SPECKLE_SLOPE else "gaussian"
 
 
 def estimate_noise_level(img, noise, f):
-    """gaussian: sigma (0-255) | sp: density | speckle: variance of n | none: noise floor (0-255)."""
+    """gaussian: sigma (0-255) | sp: density | speckle: variance of n | periodic: stripe amplitude ([0, 1]) |
+    none: noise floor (0-255)."""
     if noise == "sp":
         return f["impulses"] * SP_DENSITY_GAIN
+    if noise == "periodic":
+        return f["stripe_amp"]
     if noise == "none":
         return f["floor"]
     if noise == "gaussian":
@@ -192,6 +204,85 @@ def fit():
           f"{(clean['floor'] >= NOISE_FLOOR).mean():.1%} clean flagged, {(noisy['floor'] < NOISE_FLOOR).mean():.1%} noisy missed")
     sp = df[is_sp]
     print(f"density gain (least squares, level ~ impulse share): {(sp['level'] * sp['impulses']).sum() / (sp['impulses'] ** 2).sum():.3f}")
+
+
+def cross_validate(k=5):
+    """5-fold CV on the 400 BSD400 training images: fit the midpoint thresholds on 4 folds, test on the 5th."""
+    files = list_images("bsd400")
+    rows = []
+    for n, path in enumerate(files):
+        clean = load_image(path)
+        rows.append(dict(fold=n % k, noise="none", **features(quantize(clean))))
+        for noise_type, level in conditions():
+            noisy = quantize(add_noise(clean, noise_type, level, make_seed(path.stem, noise_type, level)))
+            rows.append(dict(fold=n % k, noise=noise_type, **features(noisy)))
+        print(f"\rfeatures {n + 1}/{len(files)}", end="", flush=True)
+    print()
+    df = pd.DataFrame(rows)
+    out = []
+    for fold in range(k):
+        train, test = df[df["fold"] != fold], df[df["fold"] == fold]
+        is_sp = train["noise"] == "sp"
+        many = train[train["impulses"] > SP_MIN_SHARE]
+        purity = (many.loc[~is_sp, "purity"].max() + many.loc[is_sp, "purity"].min()) / 2
+        pure = train[train["purity"] > SP_PURITY]
+        share = (pure.loc[~is_sp, "impulses"].max() + pure.loc[is_sp, "impulses"].min()) / 2
+        gauss, speckle = train[train["noise"] == "gaussian"]["slope"], train[train["noise"] == "speckle"]["slope"]
+        slope = (gauss.quantile(0.99) + speckle.quantile(0.01)) / 2  # robust midpoint: BSD400 has a few outliers
+
+        def rule(f):
+            if f["purity"] > purity and f["impulses"] > share:
+                return "sp"
+            if f["floor"] < NOISE_FLOOR:
+                return "none"
+            return "speckle" if f["slope"] > slope else "gaussian"
+
+        predicted = test.apply(rule, axis=1)
+        noisy = test["noise"] != "none"
+        out.append(dict(fold=fold + 1, purity=purity, share=share, slope=slope,
+                        acc_noisy=(predicted[noisy] == test.loc[noisy, "noise"]).mean(),
+                        acc_clean=(predicted[~noisy] == "none").mean()))
+    cv = pd.DataFrame(out)
+    lines = ["# Noise-type thresholds: 5-fold cross-validation on BSD400 (8-bit PNG)\n",
+             "Each fold fits the thresholds on 320 images and tests on the other 80 (9 noise conditions each, "
+             "plus the clean image). Noise floor fixed at 4.\n",
+             "| fold | purity threshold | impulse share threshold | slope threshold | accuracy, noisy | clean → none |",
+             "|---|---|---|---|---|---|"]
+    lines += [f"| {r.fold} | {r.purity:.3f} | {r.share:.4f} | {r.slope:.3f} | {r.acc_noisy:.1%} | {r.acc_clean:.1%} |"
+              for r in cv.itertuples()]
+    lines.append(f"| **mean ± std** | {cv.purity.mean():.3f} ± {cv.purity.std():.3f} | {cv.share.mean():.4f} ± {cv.share.std():.4f} "
+                 f"| {cv.slope.mean():.3f} ± {cv.slope.std():.3f} | **{cv.acc_noisy.mean():.1%} ± {cv.acc_noisy.std():.1%}** "
+                 f"| {cv.acc_clean.mean():.1%} ± {cv.acc_clean.std():.1%} |")
+    lines.append(f"\nThresholds used by the pipeline: purity {SP_PURITY}, impulse share {SP_MIN_SHARE}, slope {SPECKLE_SLOPE}.")
+    return "\n".join(lines) + "\n"
+
+
+def runtime(repeats=5):
+    """CPU time per 512x512 grey image (Set12 images 08-12), Gaussian sigma = 25, median of repeats."""
+    import torch
+    from src.dncnn import load_model
+    from src.filters import warm_up
+    from src.noise import noisy_version
+    warm_up()
+    files = [p for p in list_images("set12") if load_image(p).shape == (512, 512)]
+    samples = [noisy_version(p, "gaussian", 25)[1] for p in files]
+    rows = []
+    for name in ["detection"] + list(ALL_METHODS):
+        if name.startswith("dncnn"):
+            load_model("dncnn_25"), load_model("dncnn_gray_blind")
+        times = []
+        for noisy in samples:
+            for _ in range(repeats):
+                start = time.perf_counter()
+                detect(noisy) if name == "detection" else apply_method(noisy, name)
+                times.append((time.perf_counter() - start) * 1000)
+        rows.append((name, np.median(times)))
+    lines = [f"# CPU runtime for a 512 × 512 grey image ({DEVICE}, {torch.get_num_threads()} threads)\n",
+             f"Median of {repeats} runs on each of the {len(samples)} Set12 images of this size, Gaussian σ = 25. "
+             "Proposal targets: < 1 s for the classical branches, < 3 s for the CNN branch.\n",
+             "| step | ms |", "|---|---|"]
+    lines += [f"| {name} | {ms:.0f} |" for name, ms in rows]
+    return "\n".join(lines) + "\n"
 
 
 def _jpeg(img, quality):
@@ -291,10 +382,20 @@ def report(scores, detections):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--fit", action="store_true", help="show the validation numbers behind the thresholds")
+    parser.add_argument("--cv", action="store_true", help="5-fold CV of the thresholds on BSD400 -> results/threshold_cv.md")
+    parser.add_argument("--runtime", action="store_true", help="CPU time for a 512x512 image -> results/runtime_cpu_512.md")
     parser.add_argument("--datasets", nargs="+", default=["bsd68", "kodak24"])
     args = parser.parse_args()
     if args.fit:
         fit()
+        raise SystemExit
+    if args.cv or args.runtime:
+        RESULTS.mkdir(parents=True, exist_ok=True)
+        for flag, fn, file in [(args.cv, cross_validate, "threshold_cv.md"), (args.runtime, runtime, "runtime_cpu_512.md")]:
+            if flag:
+                text = fn()
+                (RESULTS / file).write_text(text)
+                print(text)
         raise SystemExit
 
     all_scores, all_detections = [], []

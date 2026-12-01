@@ -9,3 +9,4 @@ pandas
 matplotlib
 torch
 gradio>=6.0
+imageio-ffmpeg

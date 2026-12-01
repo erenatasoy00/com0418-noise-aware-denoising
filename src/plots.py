@@ -22,11 +22,11 @@ from src.noise import NOISE_LEVELS, NOISE_NAMES, level_label, list_images, noisy
 # Validated reference palette (dataviz skill): 3 categorical slots, chrome and a blue sequential ramp.
 SURFACE, INK, INK2, MUTED, GRID, AXIS = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
 # The three hybrid-pipeline branches; BM3D and the rest are in the heatmap (max 3 hues per small multiple).
-SERIES = {"adaptive_median": "#2a78d6", "nlm": "#eb6834", "dncnn_sigma": "#1baf7a"}
+SERIES = {"adaptive_median": "#2a78d6", "dncnn_blind": "#eb6834", "dncnn_sigma": "#1baf7a"}
 BLUE_RAMP = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
 LABELS = {"noisy": "Noisy input", "mean": "Mean", "gaussian": "Gaussian", "median": "Median",
           "adaptive_median": "Adaptive median", "bilateral": "Bilateral", "wiener": "Wiener",
-          "wavelet": "Wavelet (BayesShrink)", "nlm": "NLM", "bm3d": "BM3D",
+          "wavelet": "Wavelet", "nlm": "NLM", "bm3d": "BM3D",
           "dncnn_sigma": "DnCNN (σ-specific)", "dncnn_blind": "DnCNN (blind)"}
 
 plt.rcParams.update({
@@ -131,7 +131,7 @@ def visual_comparison(dataset, image_stem="01"):
     warm_up()
     dncnn_warm_up()
     path = next(p for p in list_images(dataset) if p.stem == image_stem)
-    methods = ["median", "adaptive_median", "nlm", "bm3d", "dncnn_sigma"]
+    methods = ["adaptive_median", "nlm", "bm3d", "dncnn_sigma", "dncnn_blind"]
     fig, axes = plt.subplots(3, len(methods) + 2, figsize=(18.5, 8.4), layout="constrained")
     for row, (noise_type, levels) in enumerate(NOISE_LEVELS.items()):
         clean, noisy = noisy_version(path, noise_type, levels[1])

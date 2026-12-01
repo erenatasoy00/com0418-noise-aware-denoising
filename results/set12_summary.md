@@ -12,13 +12,13 @@ Noise level estimated blindly from each noisy image. Best value per column in **
 | gaussian | 27.32 | 26.25 | 23.37 | 25.25 | 23.39 | 20.82 | 26.92 | 25.65 | 24.15 | 24.79 |
 | median | 27.80 | 25.43 | 21.07 | 29.93 | 29.04 | 26.22 | 26.79 | 24.35 | 22.15 | **25.86** |
 | adaptive_median | 26.27 | 22.71 | 17.61 | **33.29** | **32.46** | **30.64** | 24.64 | 21.42 | 18.93 | 25.33 |
-| bilateral | 30.20 | 27.14 | 22.81 | 18.25 | 15.93 | 17.14 | 27.55 | 24.45 | 22.14 | 22.84 |
 | wiener | 29.54 | 26.60 | 22.82 | 18.64 | 16.96 | 16.86 | 26.21 | 23.05 | 20.79 | 22.39 |
-| wavelet | 29.49 | 26.96 | 23.85 | 18.60 | 16.76 | 17.17 | 26.95 | 24.25 | 22.30 | 22.93 |
-| nlm | 31.09 | 28.43 | 24.45 | 18.29 | 17.19 | 21.09 | 28.40 | 25.80 | 23.84 | 24.29 |
 | bm3d | 32.39 | 29.98 | 26.42 | 18.65 | 18.26 | 21.62 | 28.54 | 25.75 | 23.78 | 25.04 |
 | dncnn_sigma | **32.83** | **30.33** | **26.55** | 19.57 | 17.77 | 18.36 | 27.50 | 24.59 | 20.83 | 24.26 |
 | dncnn_blind | 32.66 | 30.24 | 26.46 | 20.60 | 19.11 | 17.66 | **30.43** | **27.44** | **25.19** | 25.53 |
+| bilateral | 29.87 | 27.30 | 23.78 | 18.31 | 17.89 | 20.80 | 28.43 | 25.89 | 23.95 | 24.02 |
+| wavelet | 26.01 | 24.77 | 22.67 | 23.21 | 22.77 | 20.69 | 25.75 | 24.46 | 23.29 | 23.74 |
+| nlm | 30.54 | 27.79 | 23.93 | 18.35 | 18.95 | 21.83 | 28.97 | 26.46 | 24.47 | 24.59 |
 
 ## Mean SSIM
 
@@ -29,13 +29,13 @@ Noise level estimated blindly from each noisy image. Best value per column in **
 | gaussian | 0.805 | 0.720 | 0.534 | 0.673 | 0.559 | 0.424 | 0.773 | 0.691 | 0.611 | 0.644 |
 | median | 0.746 | 0.611 | 0.396 | 0.897 | 0.888 | 0.841 | 0.705 | 0.594 | 0.502 | 0.687 |
 | adaptive_median | 0.643 | 0.475 | 0.274 | **0.958** | **0.956** | **0.944** | 0.610 | 0.481 | 0.385 | 0.636 |
-| bilateral | 0.831 | 0.708 | 0.488 | 0.388 | 0.254 | 0.279 | 0.737 | 0.623 | 0.534 | 0.538 |
 | wiener | 0.833 | 0.727 | 0.530 | 0.421 | 0.306 | 0.269 | 0.702 | 0.590 | 0.505 | 0.543 |
-| wavelet | 0.802 | 0.725 | 0.611 | 0.421 | 0.289 | 0.250 | 0.707 | 0.612 | 0.537 | 0.550 |
-| nlm | 0.861 | 0.796 | 0.653 | 0.402 | 0.327 | 0.437 | 0.778 | 0.678 | 0.595 | 0.614 |
 | bm3d | 0.897 | 0.853 | 0.754 | 0.433 | 0.373 | 0.511 | 0.792 | 0.706 | 0.639 | 0.662 |
 | dncnn_sigma | **0.905** | **0.862** | **0.765** | 0.439 | 0.327 | 0.356 | 0.743 | 0.642 | 0.539 | 0.620 |
 | dncnn_blind | 0.903 | 0.860 | 0.759 | 0.496 | 0.439 | 0.393 | **0.873** | **0.810** | **0.748** | **0.698** |
+| bilateral | 0.843 | 0.752 | 0.566 | 0.386 | 0.339 | 0.412 | 0.781 | 0.682 | 0.599 | 0.595 |
+| wavelet | 0.741 | 0.666 | 0.520 | 0.543 | 0.528 | 0.425 | 0.717 | 0.642 | 0.577 | 0.595 |
+| nlm | 0.846 | 0.781 | 0.650 | 0.406 | 0.406 | 0.491 | 0.797 | 0.706 | 0.626 | 0.634 |
 
 ## Runtime per image (ms) — classical on CPU, DnCNN on cpu
 
@@ -45,13 +45,13 @@ Noise level estimated blindly from each noisy image. Best value per column in **
 | gaussian | 0.2 | 0.4 |
 | median | 0.1 | 0.1 |
 | adaptive_median | 21.8 | 14.3 |
-| bilateral | 1.1 | 0.2 |
 | wiener | 3.3 | 2.3 |
-| wavelet | 2.9 | 1.9 |
-| nlm | 82.5 | 61.1 |
 | bm3d | 1376.7 | 822.8 |
 | dncnn_sigma | 527.2 | 418.1 |
 | dncnn_blind | 567.8 | 419.1 |
+| bilateral | 1.2 | 1.3 |
+| wavelet | 3.8 | 2.5 |
+| nlm | 96.7 | 81.4 |
 
 ## Hypothesis preview: oracle hybrid vs. best single method (mean PSNR over all 9 conditions)
 
@@ -59,7 +59,7 @@ Noise level estimated blindly from each noisy image. Best value per column in **
 |---|---|
 | noisy input | 18.13 |
 | best single fixed method (median) | 25.86 |
-| oracle hybrid (sp → adaptive_median, gaussian → dncnn_sigma, speckle → nlm) | **29.35** |
-| oracle hybrid, alternative (speckle → dncnn_blind) | 29.91 |
+| oracle hybrid (sp → adaptive_median, gaussian → dncnn_sigma, speckle → dncnn_blind) | **29.91** |
+| oracle hybrid, proposal's original choice (speckle → nlm) | 29.56 |
 
-Gain of the oracle hybrid over the best single method: **+3.48 dB** (hypothesis target: ≥ +1 dB); alternative: +4.04 dB.
+Gain of the oracle hybrid over the best single method: **+4.04 dB** (hypothesis target: ≥ +1 dB); alternative: +3.69 dB.
