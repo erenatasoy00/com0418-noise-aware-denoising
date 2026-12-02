@@ -12,10 +12,10 @@ Noise level estimated blindly from each noisy image. Best value per column in **
 | gaussian | 27.02 | 25.89 | 22.99 | 24.89 | 23.01 | 20.41 | 26.64 | 25.41 | 24.02 | 24.47 |
 | median | 26.90 | 24.90 | 20.92 | 28.90 | 28.24 | 25.79 | 26.47 | 24.55 | 22.70 | 25.49 |
 | adaptive_median | 26.05 | 22.65 | 17.66 | **32.84** | **32.23** | **30.67** | 25.36 | 22.29 | 19.82 | **25.51** |
-| bilateral | 29.47 | 26.61 | 22.45 | 18.07 | 15.72 | 16.48 | 27.46 | 24.41 | 22.11 | 22.53 |
+| bilateral | 28.94 | 26.69 | 23.36 | 18.18 | 17.51 | 20.15 | 27.88 | 25.42 | 23.52 | 23.52 |
 | wiener | 29.14 | 26.22 | 22.39 | 18.54 | 16.74 | 16.46 | 26.64 | 23.42 | 21.07 | 22.29 |
-| wavelet | 28.99 | 26.50 | 23.47 | 18.51 | 16.55 | 16.64 | 27.23 | 24.36 | 22.29 | 22.73 |
-| nlm | 29.73 | 27.24 | 23.86 | 18.15 | 16.89 | 20.35 | 27.38 | 24.61 | 22.67 | 23.43 |
+| wavelet | 25.61 | 24.47 | 22.30 | 22.53 | 22.25 | 20.25 | 25.62 | 24.27 | 23.06 | 23.37 |
+| nlm | 29.09 | 26.69 | 23.55 | 18.26 | 18.50 | 21.41 | 27.63 | 25.14 | 23.34 | 23.73 |
 | bm3d | 30.89 | 28.34 | 24.99 | 18.58 | 17.91 | 20.68 | 27.87 | 24.89 | 22.76 | 24.10 |
 | dncnn_sigma | **31.55** | **28.80** | **25.01** | 19.24 | 17.17 | 17.49 | 28.10 | 24.21 | 21.47 | 23.67 |
 | dncnn_blind | 31.45 | 28.76 | 24.93 | 20.00 | 18.13 | 16.61 | **29.68** | **26.68** | **24.52** | 24.53 |
@@ -29,10 +29,10 @@ Noise level estimated blindly from each noisy image. Best value per column in **
 | gaussian | 0.773 | 0.693 | 0.514 | 0.638 | 0.525 | 0.395 | 0.766 | 0.700 | 0.631 | 0.626 |
 | median | 0.720 | 0.593 | 0.383 | 0.860 | 0.851 | 0.806 | 0.719 | 0.624 | 0.537 | **0.677** |
 | adaptive_median | 0.650 | 0.483 | 0.272 | **0.947** | **0.944** | **0.931** | 0.670 | 0.540 | 0.436 | 0.652 |
-| bilateral | 0.818 | 0.695 | 0.475 | 0.392 | 0.242 | 0.250 | 0.772 | 0.666 | 0.577 | 0.543 |
+| bilateral | 0.812 | 0.720 | 0.537 | 0.385 | 0.311 | 0.368 | 0.784 | 0.695 | 0.617 | 0.581 |
 | wiener | 0.821 | 0.705 | 0.500 | 0.436 | 0.301 | 0.250 | 0.749 | 0.638 | 0.549 | 0.550 |
-| wavelet | 0.807 | 0.718 | 0.580 | 0.439 | 0.290 | 0.230 | 0.765 | 0.667 | 0.586 | 0.565 |
-| nlm | 0.824 | 0.740 | 0.585 | 0.408 | 0.300 | 0.369 | 0.773 | 0.673 | 0.591 | 0.585 |
+| wavelet | 0.692 | 0.620 | 0.476 | 0.503 | 0.472 | 0.377 | 0.694 | 0.628 | 0.567 | 0.559 |
+| nlm | 0.797 | 0.715 | 0.577 | 0.409 | 0.360 | 0.415 | 0.771 | 0.679 | 0.602 | 0.592 |
 | bm3d | 0.870 | 0.802 | **0.675** | 0.448 | 0.356 | 0.434 | 0.805 | 0.717 | 0.644 | 0.639 |
 | dncnn_sigma | **0.892** | **0.821** | 0.673 | 0.442 | 0.302 | 0.306 | 0.790 | 0.675 | 0.591 | 0.610 |
 | dncnn_blind | 0.889 | 0.817 | 0.668 | 0.488 | 0.378 | 0.316 | **0.870** | **0.796** | **0.728** | 0.661 |
@@ -45,10 +45,10 @@ Noise level estimated blindly from each noisy image. Best value per column in **
 | gaussian | 0.2 | 0.1 |
 | median | 0.2 | 0.1 |
 | adaptive_median | 34.0 | 10.2 |
-| bilateral | 2.0 | 0.6 |
+| bilateral | 1.4 | 0.4 |
 | wiener | 4.7 | 2.2 |
-| wavelet | 3.2 | 0.9 |
-| nlm | 94.9 | 28.4 |
+| wavelet | 3.3 | 0.5 |
+| nlm | 67.5 | 10.4 |
 | bm3d | 1809.3 | 505.4 |
 | dncnn_sigma | 594.1 | 214.4 |
 | dncnn_blind | 679.2 | 242.1 |
@@ -59,7 +59,7 @@ Noise level estimated blindly from each noisy image. Best value per column in **
 |---|---|
 | noisy input | 18.54 |
 | best single fixed method (adaptive_median) | 25.51 |
-| oracle hybrid (sp → adaptive_median, gaussian → dncnn_sigma, speckle → nlm) | **28.42** |
-| oracle hybrid, alternative (speckle → dncnn_blind) | 29.11 |
+| oracle hybrid (sp → adaptive_median, gaussian → dncnn_sigma, speckle → dncnn_blind) | **29.11** |
+| oracle hybrid, proposal's original choice (speckle → nlm) | 28.58 |
 
-Gain of the oracle hybrid over the best single method: **+2.91 dB** (hypothesis target: ≥ +1 dB); alternative: +3.60 dB.
+Gain of the oracle hybrid over the best single method: **+3.60 dB** (hypothesis target: ≥ +1 dB); alternative: +3.07 dB.

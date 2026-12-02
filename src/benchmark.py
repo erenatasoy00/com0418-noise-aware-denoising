@@ -43,10 +43,11 @@ def run(dataset, methods):
     return pd.DataFrame(rows)
 
 
-# Method the hybrid pipeline picks for each noise type (proposal, Section 3).
-HYBRID_CHOICE = {"sp": "adaptive_median", "gaussian": "dncnn_sigma", "speckle": "nlm"}
-# Alternative suggested by the Set12 validation results: blind DnCNN beats NLM on speckle.
-HYBRID_ALT = HYBRID_CHOICE | {"speckle": "dncnn_blind"}
+# Method the hybrid pipeline picks for each noise type: the best one on Set12 (validation).
+# Blind DnCNN replaced the proposal's NLM for speckle because it is clearly better on Set12.
+HYBRID_CHOICE = {"sp": "adaptive_median", "gaussian": "dncnn_sigma", "speckle": "dncnn_blind"}
+# The proposal's original choice, kept for comparison.
+HYBRID_ALT = HYBRID_CHOICE | {"speckle": "nlm"}
 
 
 def hybrid_preview(df, choice=HYBRID_CHOICE):
@@ -96,7 +97,7 @@ def summarize(df, dataset):
     choice = ", ".join(f"{k} → {v}" for k, v in HYBRID_CHOICE.items())
     lines.append(f"| oracle hybrid ({choice}) | **{h['oracle_hybrid_psnr']:.2f}** |")
     alt = hybrid_preview(df, HYBRID_ALT)["oracle_hybrid_psnr"]
-    lines.append(f"| oracle hybrid, alternative (speckle → dncnn_blind) | {alt:.2f} |")
+    lines.append(f"| oracle hybrid, proposal's original choice (speckle → nlm) | {alt:.2f} |")
     lines.append(f"\nGain of the oracle hybrid over the best single method: "
                  f"**{h['oracle_hybrid_psnr'] - h['best_single_psnr']:+.2f} dB** (hypothesis target: ≥ +1 dB); "
                  f"alternative: {alt - h['best_single_psnr']:+.2f} dB.")

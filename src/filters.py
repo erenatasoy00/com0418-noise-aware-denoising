@@ -2,7 +2,8 @@
 
 Every method has the same signature: f(noisy, sigma) -> denoised, where noisy is
 a float image in [0, 1] and sigma is the (estimated) noise std on the same scale.
-Parameters below are reasonable defaults; grid-search tuning on Set12 comes next.
+Default parameters are the best fixed settings of the Set12 grid search (src/tuning.py,
+results/tuning_set12.md). Adaptive median: window limits 5-11 gave the same PSNR, 7 is kept.
 """
 import cv2
 import numpy as np
@@ -57,8 +58,8 @@ def adaptive_median_filter(noisy, sigma, max_size=7):
     return _adaptive_median(padded, noisy.shape[0], noisy.shape[1], pad, max_size)
 
 
-def bilateral_filter(noisy, sigma, d=7, sigma_space=2.0):
-    sigma_color = max(2.0 * sigma, 0.02)
+def bilateral_filter(noisy, sigma, d=7, sigma_space=2.0, color_factor=3.0):
+    sigma_color = max(color_factor * sigma, 0.02)
     return cv2.bilateralFilter(_f32(noisy), d, sigma_color, sigma_space).astype(np.float64)
 
 
@@ -66,14 +67,15 @@ def wiener_filter(noisy, sigma, size=5):
     return _wiener(noisy, mysize=size, noise=max(sigma, 1e-4) ** 2)
 
 
-def wavelet_filter(noisy, sigma):
-    return denoise_wavelet(noisy, sigma=sigma, wavelet="sym4", wavelet_levels=3,
-                           method="BayesShrink", mode="soft", rescale_sigma=True)
+def wavelet_filter(noisy, sigma, wavelet="db8", levels=2, method="VisuShrink"):
+    return denoise_wavelet(noisy, sigma=sigma, wavelet=wavelet, wavelet_levels=levels,
+                           method=method, mode="soft", rescale_sigma=True)
 
 
-def nlm_filter(noisy, sigma):
+def nlm_filter(noisy, sigma, h_factor=1.0, patch_size=5, patch_distance=6):
     sigma = max(sigma, 1e-3)
-    return denoise_nl_means(noisy, h=0.8 * sigma, sigma=sigma, patch_size=5, patch_distance=6, fast_mode=True)
+    return denoise_nl_means(noisy, h=h_factor * sigma, sigma=sigma, patch_size=patch_size,
+                            patch_distance=patch_distance, fast_mode=True)
 
 
 def bm3d_filter(noisy, sigma):
