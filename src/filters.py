@@ -52,7 +52,8 @@ def _adaptive_median(padded, h, w, pad, max_size):
 
 
 def adaptive_median_filter(noisy, sigma, max_size=7):
-    """Hwang & Haddad adaptive median filter [7] (Numba-accelerated)."""
+    """Adaptive median filter of Hwang & Haddad ("Adaptive median filters: New algorithms and results",
+    IEEE TIP 1995) (Numba-accelerated)."""
     pad = max_size // 2
     padded = np.pad(np.asarray(noisy, dtype=np.float64), pad, mode="reflect")
     return _adaptive_median(padded, noisy.shape[0], noisy.shape[1], pad, max_size)
