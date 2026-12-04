@@ -17,7 +17,7 @@ downloaded and tried in the Video tab. Coarse
 grain that compression has spread over several pixels (e.g. a grain effect added in a phone video editor) is found
 from the noise that changes between aligned frames and is cleaned with non-local means over neighbouring frames. The interface can be switched between English and Turkish (top right).
 
-- **Colab:** run steps 1–4 of the notebook, then step 12 (*Dashboard*). It opens in the notebook
+- **Colab:** run steps 1–4 of the notebook, then step 14 (*Dashboard*). It opens in the notebook
   and prints a public `*.gradio.live` link that works from any browser while the runtime is on.
 - **Laptop:** `python -m src.app` and open http://127.0.0.1:7860.
 
@@ -33,8 +33,8 @@ results are saved to `MyDrive/COM0418/results` on Google Drive.
 
 ```bash
 uv venv --python 3.12 .venv          # or: python3.12 -m venv .venv
-uv pip install --python .venv/bin/python -r requirements.txt
-.venv/bin/python -m src.download     # add --all for BSD400 and Kodak24
+uv pip install --python .venv/bin/python -r requirements.txt   # exact versions: requirements-lock.txt
+.venv/bin/python -m src.download --all   # all datasets (Set12, BSD68, BSD400, Kodak24) and weights
 ```
 
 Data and weights are not in git; `src.download` fetches them:
@@ -65,7 +65,7 @@ DnCNN uses the GPU when available; set `DENOISE_DEVICE=cpu` to measure CPU runti
 | 7. dashboard (SO5) | `python -m src.app` (`--share` on Colab) | web app |
 
 Use `--dataset bsd68` for the test set. `--skip bm3d` makes the benchmark much faster.
-Step 6 needs Kodak24 (`python -m src.download --sets kodak24`); `python -m src.hybrid --fit` prints the
+Step 6 needs Kodak24 (`python -m src.download --all` gets every dataset; without it the Kodak24 part is skipped); `python -m src.hybrid --fit` prints the
 validation numbers behind its thresholds (needs BSD400).
 
 ## Code layout
@@ -104,9 +104,9 @@ Synthetic noise, noise level estimated blindly, classical parameters tuned on Se
 
 | | BSD68 (grey) | Kodak24 (colour) |
 |---|---|---|
-| Best single fixed method (adaptive median) | 25.53 dB | 25.35 dB |
+| Adaptive median (best single method on BSD68; baseline on Kodak24, where the 11 methods were not benchmarked) | 25.53 dB | 25.35 dB |
 | Hybrid, automatic detection | **29.11 dB (+3.57)** | **29.59 dB (+4.24)** |
-| Loss against the oracle (target ≤ 0.3 dB) | 0.00 dB | 0.00 dB |
+| Loss against the oracle (target ≤ 0.3 dB) | < 0.001 dB (0.00 rounded) | 0.00 dB |
 | Noise-type detection, 9 levels / unseen levels | 99.8% / 100% | 100% / 100% |
 | Clean image recognised as "no visible noise" | 92.6% | 95.8% |
 
@@ -119,8 +119,10 @@ Synthetic noise, noise level estimated blindly, classical parameters tuned on Se
 - Full tables: `results/set12_summary.md`, `results/bsd68_summary.md`; figures: `results/figures/`.
 - Periodic (sinusoidal) noise, added as an extension: detected in 100% of the BSD68 and Kodak24 test images with
   no false alarms; the notch filter raises the mean PSNR from 18.2 to 30.1 dB on BSD68 (`results/periodic_eval.md`).
-- Thresholds checked with 5-fold cross-validation on BSD400: 95.7% ± 2.0% (`results/threshold_cv.md`).
-- CPU time for a 512 × 512 image (Apple M4): detection 11 ms, adaptive median 39 ms, DnCNN 0.8–1.0 s,
+- Thresholds checked with 5-fold cross-validation on BSD400: 95.7% ± 2.0% accuracy on the noisy images (above the
+  90% target), 89.5% ± 3.0% of the clean images recognised (`results/threshold_cv.md`).
+- CPU time for a 512 × 512 grey image (Apple M4; measured for the three-noise pipeline before the periodic
+  check was added, so the Fourier check and notch filter are not included): detection 11 ms, adaptive median 39 ms, DnCNN 0.8–1.0 s,
   BM3D 2.1 s (`results/runtime_cpu_512.md`). The runtime columns of the benchmark summaries were
   measured while other jobs shared the CPU.
 - Report figures: `python -m src.report_figures` (pipeline, hybrid results, quality vs. runtime).

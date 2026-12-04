@@ -1,4 +1,6 @@
-"""Pretrained DnCNN [5] with the public KAIR weights [17] (SO3).
+"""Pretrained DnCNN (Zhang et al., "Beyond a Gaussian denoiser: Residual learning of deep CNN for image
+denoising", IEEE TIP 2017, doi:10.1109/TIP.2017.2662206) with the public KAIR weights
+(https://github.com/cszn/KAIR, MIT licence) (SO3).
 
 Weights: https://github.com/cszn/KAIR/releases/tag/v1.0 -> pretrained/
     dncnn_15.pth, dncnn_25.pth, dncnn_50.pth  (17 layers, one model per sigma)
@@ -21,7 +23,7 @@ from src.config import PRETRAINED, RESULTS
 # GPU when available (Colab T4), else CPU. Override with DENOISE_DEVICE=cpu for CPU runtimes.
 DEVICE = torch.device(os.environ.get("DENOISE_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu"))
 SIGMA_MODELS = {15: "dncnn_15", 25: "dncnn_25", 50: "dncnn_50"}
-PUBLISHED_BSD68 = {15: 31.73, 25: 29.23, 50: 26.23}   # DnCNN-S, Table II of [5]
+PUBLISHED_BSD68 = {15: 31.73, 25: 29.23, 50: 26.23}   # DnCNN-S, Table II of Zhang et al. (2017)
 
 
 class DnCNN(nn.Module):

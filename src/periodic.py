@@ -143,7 +143,7 @@ def evaluate(datasets=("bsd68", "kodak24")):
     from src.hybrid import apply_method, detect
     from src.metrics import psnr
     from src.noise import list_images
-    methods = ["median", "gaussian", "wiener", "nlm", "dncnn_blind", "notch"]
+    methods = ["median", "adaptive_median", "gaussian", "wiener", "nlm", "dncnn_sigma", "dncnn_blind", "notch"]
     rows = []
     for dataset in datasets:
         try:
